@@ -1,0 +1,8 @@
+dashboard.png
+dashboard.*.tmp.png
+public/
+tools/
+tools-staging/
+.gh-config/
+Codex Quota.md
+__pycache__/

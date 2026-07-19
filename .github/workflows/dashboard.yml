@@ -1,0 +1,57 @@
+name: Build Kindle Dashboard
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kindle-dashboard-pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: windows-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write latest Codex quota
+        shell: pwsh
+        env:
+          QUOTA_PERCENT: ${{ vars.CODEX_QUOTA_PERCENT }}
+          QUOTA_RESET: ${{ vars.CODEX_QUOTA_RESET }}
+        run: |
+          $percent = if ($env:QUOTA_PERCENT) { $env:QUOTA_PERCENT } else { '0' }
+          $reset = if ($env:QUOTA_RESET) { $env:QUOTA_RESET } else { '等待电脑同步' }
+          @("# Codex Quota", "", "剩余: $percent%", "重置: $reset") | Set-Content -LiteralPath 'Codex Quota.md' -Encoding utf8
+
+      - name: Generate dashboard image
+        shell: pwsh
+        run: |
+          $env:PORT = '8092'
+          $server = Start-Process -FilePath 'node.exe' -ArgumentList 'server.js' -WorkingDirectory $PWD -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep -Seconds 3
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File './render-dashboard.ps1' -ApiUrl 'http://127.0.0.1:8092/api/dashboard'
+          } finally {
+            Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+          }
+          New-Item -ItemType Directory -Path public -Force | Out-Null
+          Copy-Item dashboard.png public/dashboard.png -Force
+          Copy-Item index.html public/index.html -Force
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,10 @@
+{
+  "title": "Kindle 四六级核心词书",
+  "edition": "2026.07",
+  "wordCount": 800,
+  "chapterCount": 40,
+  "wordsPerChapter": 20,
+  "source": "ECDICT (MIT License)",
+  "sourceUrl": "https://github.com/skywind3000/ECDICT",
+  "notes": "词表、音标、释义及词频源自 ECDICT；例句为本项目原创学习句。"
+}
